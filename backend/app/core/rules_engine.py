@@ -200,16 +200,67 @@ class RuleEngine:
         # Avoid double penalization for same root cause
         validations, score_breakdown, total_score = ObservationClusterEngine.cluster_results(validations, score_breakdown)
 
-        # 6. Determine Risk Level
-        risk_level = "LEVE"
-        if total_score >= 40:
-            risk_level = "CRÍTICO"
+        # 6. Apply Rule Dependencies (Nivel Arquitectura 2.0)
+        # Filter out findings if their "parent blocker" failed.
+        # Example: If OBS-STRUCT-01 (No Minuta) failed, ignore OBS-MINUTA-* findings.
+        
+        final_validations = []
+        final_score_breakdown = []
+        
+        failed_rule_codes = {v.rule.rule_code for v in validations if v.rule}
+        # Add system findings codes manually if needed
+        for item in score_breakdown:
+            if item['severity'] == "CRITICAL":
+                failed_rule_codes.add(item['rule_code'])
+        
+        # Define Dependency Graph (Hardcoded for safety/MVP, could be in DB)
+        # Key: Child Rule (skipped if parent fails), Value: Parent Rule
+        dependency_map = {
+            "OBS-CV-01": "OBS-STRUCT-01", # Precio vs Letras depends on Document Structure
+            "OBS-CV-02": "OBS-STRUCT-01",
+            "OBS-FIN-01": "OBS-STRUCT-01",
+            "OBS-INT-01": "OBS-STRUCT-01"
+        }
+        
+        for val in validations:
+            rule_code = val.rule.rule_code if val.rule else None
+            if not rule_code: # System validation
+                final_validations.append(val)
+                continue
+                
+            parent = dependency_map.get(rule_code)
+            if parent and parent in failed_rule_codes:
+                # Skip this validation because parent failed
+                continue
+            final_validations.append(val)
+            
+        # Rebuild breakdown based on filtered validations
+        valid_codes = {v.rule.rule_code for v in final_validations if v.rule}
+        for item in score_breakdown:
+            code = item['rule_code']
+            # Keep if it's a system rule (no rule object) or if it's in valid_codes
+            # System rules usually don't have a rule object in DB yet, so we assume they persist unless explicitly filtered
+            is_system = not any(r.rule_code == code for r in rules) 
+            
+            parent = dependency_map.get(code)
+            if parent and parent in failed_rule_codes:
+                continue
+                
+            final_score_breakdown.append(item)
+            
+        validations = final_validations
+        score_breakdown = final_score_breakdown
+
+        # 7. Determine Risk Level (Updated Logic)
+        risk_level = "BAJO RIESGO"
+        if has_critical_violation:
+            risk_level = "RIESGO CRÍTICO" # Force critical if any critical violation exists
         elif total_score >= 30:
-            risk_level = "MUY ALTO"
+            risk_level = "RIESGO CRÍTICO"
         elif total_score >= 20:
-            risk_level = "ALTO"
+            risk_level = "ALTO RIESGO"
         elif total_score >= 10:
-            risk_level = "MEDIO"
+            risk_level = "RIESGO MEDIO"
 
         metadata = {
             "score_breakdown": score_breakdown,
