@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-12">
+        <div class="card shadow-sm risk-{{ risk_level.replace(' ', '_') }}">
+            <div class="card-body text-center">
+                <h2 class="display-4">{{ risk_level }}</h2>
+                <p class="lead">Puntaje de Riesgo: <strong>{{ total_score }}</strong></p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header bg-primary text-white">
+                <i class="fas fa-file-contract"></i> Clasificación del Documento
+            </div>
+            <div class="card-body">
+                <p><strong>Tipo Detectado:</strong> {{ document_type_detected|upper }}</p>
+                <p><strong>Subtipos/Características:</strong></p>
+                {% if detected_subtypes %}
+                    {% for subtype in detected_subtypes %}
+                        <span class="badge bg-info text-dark">{{ subtype }}</span>
+                    {% endfor %}
+                {% else %}
+                    <span class="text-muted">Ninguno detectado</span>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header bg-dark text-white">
+                <i class="fas fa-calculator"></i> Desglose de Puntaje
+            </div>
+            <ul class="list-group list-group-flush">
+                {% for item in score_breakdown %}
+                <li class="list-group-item">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <strong>{{ item.rule_code }}</strong>
+                        <span class="badge {% if item.severity == 'CRITICAL' %}bg-danger{% elif item.severity == 'HIGH' %}bg-warning text-dark{% else %}bg-secondary{% endif %} rounded-pill">+{{ item.score|round(1) }}</span>
+                    </div>
+                    <small class="text-muted d-block mb-1">{{ item.description }}</small>
+                    
+                    {% if item.impact %}
+                    <div class="d-flex align-items-center mt-1">
+                        <span class="badge bg-light text-dark border me-2">Impacto: {{ item.impact }}</span>
+                    </div>
+                    {% endif %}
+                </li>
+                {% endfor %}
+                {% if not score_breakdown %}
+                <li class="list-group-item text-center text-muted">Sin penalizaciones</li>
+                {% endif %}
+            </ul>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <h4 class="mb-3">Detalle de Observaciones</h4>
+        {% if validations %}
+            {% for val in validations %}
+            <div class="card mb-3 border-start border-4 {% if val.severity == 'CRITICAL' %}border-danger{% elif val.severity == 'HIGH' %}border-warning{% else %}border-info{% endif %}">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <h5 class="card-title text-{{ val.severity }}">
+                            <i class="fas fa-exclamation-triangle"></i> {{ val.rule.rule_code }}
+                        </h5>
+                        <span class="badge bg-secondary">{{ val.severity }}</span>
+                    </div>
+                    <p class="card-text">{{ val.message }}</p>
+                    {% if val.evidence %}
+                    <div class="alert alert-light border p-2 mb-2">
+                        <strong>Evidencia:</strong> <span class="text-danger">{{ val.evidence }}</span>
+                    </div>
+                    {% endif %}
+                    
+                    <!-- Recommendation Section (New) -->
+                    {% for item in score_breakdown %}
+                        {% if item.rule_code == val.rule.rule_code and item.recommendation %}
+                        <div class="alert alert-info border p-2 mb-2">
+                            <i class="fas fa-lightbulb text-info"></i> <strong>Recomendación:</strong> {{ item.recommendation }}
+                        </div>
+                        {% endif %}
+                    {% endfor %}
+                    
+                    {% if val.rule.legal_reference %}
+                    <p class="card-text"><small class="text-muted"><strong>Base Legal:</strong> {{ val.rule.legal_reference }}</small></p>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <div class="alert alert-success">
+                <i class="fas fa-check-circle"></i> No se encontraron observaciones activas para este documento.
+            </div>
+        {% endif %}
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header bg-secondary text-white">
+                Acciones
+            </div>
+            <div class="card-body">
+                <a href="/report/{{ document.id }}/download" class="btn btn-success w-100 mb-2">
+                    <i class="fas fa-file-pdf"></i> Descargar Reporte Oficial
+                </a>
+                <button class="btn btn-outline-primary w-100 mb-2" onclick="window.print()">
+                    <i class="fas fa-print"></i> Imprimir Vista Web
+                </button>
+                <a href="/" class="btn btn-outline-secondary w-100">
+                    <i class="fas fa-arrow-left"></i> Volver al Inicio
+                </a>
+            </div>
+        </div>
+        
+        <div class="card mt-3">
+             <div class="card-header">
+                Estadísticas de Reglas
+            </div>
+             <ul class="list-group list-group-flush">
+                <li class="list-group-item d-flex justify-content-between align-items-center">
+                    Reglas Totales
+                    <span class="badge bg-secondary rounded-pill">{{ rules_count }}</span>
+                </li>
+                <li class="list-group-item d-flex justify-content-between align-items-center text-success">
+                    Reglas Aprobadas
+                    <span class="badge bg-success rounded-pill">{{ passed_rules_count }}</span>
+                </li>
+                <li class="list-group-item d-flex justify-content-between align-items-center text-danger">
+                    Observaciones
+                    <span class="badge bg-danger rounded-pill">{{ validations|length }}</span>
+                </li>
+             </ul>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Validación Notarial</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        .severity-CRITICAL { color: #dc3545; font-weight: bold; }
+        .severity-HIGH { color: #fd7e14; font-weight: bold; }
+        .severity-MEDIUM { color: #ffc107; font-weight: bold; }
+        .severity-LOW { color: #0d6efd; }
+        
+        .risk-RIESGO_CRITICO { background-color: #f8d7da; border-color: #f5c6cb; color: #721c24; }
+        .risk-ALTO_RIESGO { background-color: #fff3cd; border-color: #ffeeba; color: #856404; }
+        .risk-RIESGO_MEDIO { background-color: #fff3cd; border-color: #ffeeba; color: #856404; }
+        .risk-BAJO_RIESGO { background-color: #d4edda; border-color: #c3e6cb; color: #155724; }
+    </style>
+</head>
+<body class="bg-light">
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+        <div class="container">
+            <a class="navbar-brand" href="/">
+                <i class="fas fa-balance-scale"></i> Sistema Nacional de Validación Notarial
+            </a>
+            <div class="collapse navbar-collapse">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item"><a class="nav-link" href="/">Inicio</a></li>
+                    <li class="nav-item"><a class="nav-link" href="/rules-view">Catálogo de Reglas</a></li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mt-4">
+        {% block content %}{% endblock %}
+    </div>
+
+    <footer class="bg-dark text-white text-center py-3 mt-5">
+        <div class="container">
+            <p class="mb-0">© 2026 Sistema Nacional de Validación Notarial</p>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

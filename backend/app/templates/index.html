@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-8 mx-auto">
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-primary text-white">
+                <h4 class="mb-0">Validar Documento</h4>
+            </div>
+            <div class="card-body">
+                <form action="/upload-document" method="post" enctype="multipart/form-data">
+                    <div class="mb-3">
+                        <label for="document_type" class="form-label">Tipo de Acto</label>
+                        <select class="form-select" name="document_type" id="document_type">
+                            <option value="compraventa">Compraventa</option>
+                            <option value="poder">Poder</option>
+                            <option value="hipoteca">Hipoteca</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="zone" class="form-label">Zona Registral</label>
+                        <select class="form-select" name="zone" id="zone">
+                            <option value="ALL">Nacional (Todas)</option>
+                            <option value="LIMA" selected>Lima</option>
+                            <option value="NORTE">Norte (Piura, Trujillo)</option>
+                            <option value="SUR">Sur (Arequipa, Cusco)</option>
+                            <option value="CENTRO">Centro</option>
+                            <option value="ORIENTE">Oriente</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="file" class="form-label">Documento (.docx)</label>
+                        <input class="form-control" type="file" name="file" id="file" accept=".docx" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="fas fa-search"></i> Validar Documento
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <h4 class="mb-3">Validaciones Recientes</h4>
+        <div class="list-group">
+            {% for doc in recent_documents %}
+            <a href="/report/{{ doc.id }}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+                <div>
+                    <strong>{{ doc.type|upper }}</strong> - <small class="text-muted">{{ doc.uploaded_at.strftime('%Y-%m-%d %H:%M') }}</small>
+                </div>
+                <span class="badge rounded-pill 
+                    {% if doc.risk_score >= 30 %}bg-danger
+                    {% elif doc.risk_score >= 20 %}bg-warning text-dark
+                    {% elif doc.risk_score >= 10 %}bg-info text-dark
+                    {% else %}bg-success{% endif %}">
+                    Score: {{ doc.risk_score }}
+                </span>
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}

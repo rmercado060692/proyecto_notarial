@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-12">
+        <div class="card shadow-sm">
+            <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
+                <h4 class="mb-0">Catálogo Nacional de Reglas de Validación</h4>
+                <span class="badge bg-primary">{{ rules|length }} Reglas Activas</span>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover table-striped">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Código</th>
+                                <th>Tipo de Acto</th>
+                                <th>Zona</th>
+                                <th>Severidad</th>
+                                <th>Score Base</th>
+                                <th>Frecuencia</th>
+                                <th>Base Legal / Descripción</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for rule in rules %}
+                            <tr>
+                                <td><code>{{ rule.rule_code }}</code></td>
+                                <td>
+                                    {% if rule.document_type == 'ALL' %}
+                                    <span class="badge bg-secondary">TODOS</span>
+                                    {% else %}
+                                    {{ rule.document_type|upper }}
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if rule.zone == 'ALL' %}
+                                    <span class="badge bg-secondary">NACIONAL</span>
+                                    {% else %}
+                                    <span class="badge bg-info text-dark">{{ rule.zone }}</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <span class="badge 
+                                        {% if rule.severity == 'CRITICAL' %}bg-danger
+                                        {% elif rule.severity == 'HIGH' %}bg-warning text-dark
+                                        {% elif rule.severity == 'MEDIUM' %}bg-info text-dark
+                                        {% else %}bg-success{% endif %}">
+                                        {{ rule.severity }}
+                                    </span>
+                                </td>
+                                <td class="text-center">{{ rule.score }}</td>
+                                <td class="text-center">{{ rule.frequency_score }}</td>
+                                <td>
+                                    <small>{{ rule.legal_reference }}</small>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
