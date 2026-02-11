@@ -62,9 +62,15 @@ class RuleEngine:
                 "rule_code": finding["rule_code"],
                 "description": finding["message"],
                 "score": effective_score,
+                "score_components": {
+                    "base": base_score,
+                    "frequency": frequency_factor,
+                    "confidence": confidence
+                },
                 "severity": finding["severity"],
                 "recommendation": self._get_recommendation(finding["rule_code"], finding["severity"]),
-                "impact": self._get_impact(finding["severity"])
+                "impact": self._get_impact(finding["severity"]),
+                "procedural_impact": self._get_procedural_impact(finding["severity"], finding["rule_code"])
             })
              if finding["severity"] == "CRITICAL":
                  has_critical_violation = True
@@ -99,16 +105,22 @@ class RuleEngine:
                     rule_id=None,
                     severity=finding["severity"],
                     message=f"Regla Financiera {finding['rule_code']}: {finding['message']}",
-                    evidence=finding.get("context_block", "")
+                    evidence=finding.get("context", "")
                 )
                  validations.append(validation)
                  score_breakdown.append({
                     "rule_code": finding["rule_code"],
                     "description": finding["message"],
                     "score": effective_score,
+                    "score_components": {
+                        "base": base_score,
+                        "frequency": frequency_factor,
+                        "confidence": confidence
+                    },
                     "severity": finding["severity"],
-                    "recommendation": "Corregir la discrepancia entre el monto numérico y su escritura en letras.",
-                    "impact": self._get_impact(finding["severity"])
+                    "recommendation": self._get_recommendation(finding["rule_code"], finding["severity"]),
+                    "impact": self._get_impact(finding["severity"]),
+                    "procedural_impact": self._get_procedural_impact(finding["severity"], finding["rule_code"])
                 })
                  if finding["severity"] == "CRITICAL":
                      has_critical_violation = True
@@ -262,34 +274,54 @@ class RuleEngine:
         elif total_score >= 10:
             risk_level = "RIESGO MEDIO"
 
+        # Calculate Global Confidence Index
+        # Heuristic: Start at 98%. Deduct 2% per High/Critical finding. Deduct 5% if document type is unknown.
+        global_confidence = 98.0
+        if classification["type"] == "unknown":
+            global_confidence -= 5.0
+        
+        high_severity_count = sum(1 for v in validations if v.severity in ["HIGH", "CRITICAL"])
+        global_confidence -= (high_severity_count * 2.0)
+        
+        if global_confidence < 70: global_confidence = 70.0 # Floor
+        
         metadata = {
             "score_breakdown": score_breakdown,
             "passed_rules_count": len(passed_rules),
             "detected_subtypes": subtypes,
             "document_type_detected": classification["type"],
-            "risk_level": risk_level
+            "risk_level": risk_level,
+            "global_confidence_index": round(global_confidence, 1)
         }
 
         return validations, total_score, metadata
 
     def _get_recommendation(self, rule_code: str, severity: str) -> str:
-        recommendations = {
-            "OBS-CV-03": "Verificar coherencia exacta entre el monto numérico y su expresión en letras.",
-            "OBS-INT-01": "Revisar que los representantes en la introducción firmen la minuta o tengan poderes vigentes citados.",
-            "OBS-STRUCT-01": "Corregir el DNI duplicado o verificar si se trata de un error de digitación en el nombre.",
-            "OBS-005": "Incluir la descripción completa de linderos y medidas perimétricas en el cuerpo de la escritura.",
-            "OBS-EXT-02": "Regularizar el estado del RUC en SUNAT a ACTIVO y HABIDO antes de elevar a escritura pública."
-        }
-        return recommendations.get(rule_code, "Revisar el cumplimiento de esta norma notarial para evitar observaciones.")
+        if "CV" in rule_code: return "Alinear montos numéricos y textuales en toda la minuta."
+        if "FIN" in rule_code: return "Verificar consistencia de montos en cláusulas financieras."
+        if "STRUCT" in rule_code: return "Incluir la sección faltante obligatoria según normativa notarial."
+        if severity == "CRITICAL": return "Subsanación inmediata requerida. Documento no inscribible."
+        return "Revisión manual sugerida por el notario."
 
     def _get_impact(self, severity: str) -> str:
+        if severity == "CRITICAL": return "NULIDAD INSALVABLE"
+        if severity == "HIGH": return "OBSERVABLE EN REGISTROS"
+        if severity == "MEDIUM": return "REQUERIMIENTO DE ACLARACIÓN"
+        return "ADVERTENCIA FORMAL"
+        
+    def _get_procedural_impact(self, severity: str, rule_code: str) -> str:
+        """
+        Retorna una estimación del impacto procedimental (tiempo/complejidad).
+        """
         if severity == "CRITICAL":
-            return "Observación Registral Segura / Tacha"
+            return "BLOQUEANTE: Requiere nueva Minuta (Demora: 3-5 días)"
         if severity == "HIGH":
-            return "Observación Probable"
+            if "FIN" in rule_code or "CV" in rule_code:
+                return "ALTO: Requiere Escritura Aclaratoria (Demora: 2-3 días)"
+            return "ALTO: Requiere Fe de Erratas o Adenda (Demora: 1-2 días)"
         if severity == "MEDIUM":
-            return "Requiere Subsanación"
-        return "Leve / Formalidad"
+            return "MEDIO: Subsanable en el mismo acto (Demora: 30 min)"
+        return "BAJO: Revisión de forma (Demora: Inmediata)"
 
     def _evaluate_condition(self, condition: Dict[str, Any], text: str, raw_text: str = "") -> Tuple[bool, str]:
         """
